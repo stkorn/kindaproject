@@ -1,0 +1,132 @@
+version: 2
+
+models:
+  - name: dim_branch
+    description: "มิติสาขา + ข้อมูลแฟรนไชส์และเงื่อนไขสัญญา"
+    columns:
+      - name: branch_id
+        tests: [unique, not_null]
+      - name: ownership
+        tests:
+          - accepted_values:
+              arguments: { values: ["HQ", "FRANCHISE"] }
+
+  - name: dim_product
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: current_gross_margin_pct
+        description: "1 − unit_cost / price  ควรอยู่ระหว่าง 0.4–0.8 สำหรับเบเกอรี่"
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 0.3, max_value: 0.9 }
+
+  - name: dim_product_price_history
+    description: "SCD2 ราคาสินค้า"
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [product_id, valid_from]
+    columns:
+      - name: is_current
+        tests: [not_null]
+
+  - name: dim_date
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+
+  - name: fct_orders
+    description: "ข้อเท็จจริงระดับบิล — ที่เดียวที่คำนวณรายได้/VAT/คอมมิชชั่น"
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: branch_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_branch'), field: branch_id }
+      - name: final_status
+        tests:
+          - accepted_values:
+              arguments: { values: ["completed", "voided", "cancelled", "open", "accepted", "ready_for_pickup", "created"] }
+      - name: channel
+        tests:
+          - accepted_values:
+              arguments: { values: ["walk_in", "delivery"] }
+      - name: revenue_ex_vat_thb
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 0, inclusive: true }
+      - name: platform_id
+        description: "ต้องมีค่าเมื่อ channel = delivery"
+        tests:
+          - not_null:
+              config: { where: "channel = 'delivery'" }
+      - name: expected_platform_payout_thb
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 0 }
+              config: { where: "channel = 'delivery'" }
+
+  - name: fct_sales_daily
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [sales_date, branch_id, channel]
+    columns:
+      - name: cancel_rate
+        description: "อัตรายกเลิก ถ้าเกิน 10% ในวันใดวันหนึ่ง ควรเตือน"
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 0, max_value: 0.15 }
+              config: { where: "orders_total >= 60" }
+
+  - name: fct_franchise_royalty_monthly
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, branch_id]
+    columns:
+      - name: royalty_due_thb
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 0 }
+      - name: invoice_id
+        tests: [unique, not_null]
+
+  - name: fct_branch_pnl_monthly
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, branch_id]
+    columns:
+      - name: food_cost_pct
+        description: "ต้นทุนวัตถุดิบ/รายได้ ปกติ 0.30–0.42 สำหรับเบเกอรี่ (รวม VAT effect แล้ว)"
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 0.2, max_value: 0.55 }
+
+  - name: fct_hq_pnl_monthly
+    columns:
+      - name: month_start
+        tests: [unique, not_null]
+
+  - name: fct_delivery_reconciliation
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [platform_id, platform_order_ref]
+    columns:
+      - name: recon_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["matched", "matched_after_adjustment", "amount_mismatch", "duplicate_paid",
+                       "missing_from_platform", "pending_settlement", "unknown_order"]
+
+  - name: rpt_delivery_recon_summary
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, platform_id, branch_id]

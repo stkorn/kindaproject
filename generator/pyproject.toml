@@ -1,0 +1,29 @@
+[project]
+name = "kinda-sim"
+version = "0.1.0"
+description = "POS & finance data simulator for the Kinda bakery franchise data platform"
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6.0",
+    "pyarrow>=15.0",
+]
+
+[project.optional-dependencies]
+kafka = ["confluent-kafka>=2.4"]
+gcs = ["gcsfs>=2024.6"]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[project.scripts]
+kinda-backfill = "kinda_sim.backfill:main"
+kinda-producer = "kinda_sim.producer:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["kinda_sim*"]
+
+[tool.ruff]
+line-length = 120

@@ -1,0 +1,6 @@
+branch_id,branch_name,province,region,ownership,franchisee_id,opened_date,monthly_rent_thb,staff_count
+CNX01,Kinda นิมมานเหมินท์,เชียงใหม่,North,HQ,,2023-03-01,45000.0,5
+CNX02,Kinda เซ็นทรัล เฟสติวัล เชียงใหม่,เชียงใหม่,North,FRANCHISE,FR-001,2024-06-15,85000.0,5
+BKK01,Kinda อารีย์,กรุงเทพมหานคร,Central,FRANCHISE,FR-002,2024-09-01,70000.0,6
+BKK02,Kinda สยามสแควร์,กรุงเทพมหานคร,Central,FRANCHISE,FR-002,2025-01-20,120000.0,7
+CPN01,Kinda ชุมพร,ชุมพร,South,FRANCHISE,FR-003,2025-03-10,18000.0,3

@@ -1,0 +1,37 @@
+# dbt profiles — เลือก target ด้วย `dbt build --target <name>` หรือ env DBT_TARGET
+# คัดลอกไฟล์นี้ไป ~/.dbt/profiles.yml หรือตั้ง DBT_PROFILES_DIR ให้ชี้มาที่โฟลเดอร์นี้ (Makefile ทำให้แล้ว)
+kinda_finance:
+  target: "{{ env_var('DBT_TARGET', 'dev_duckdb') }}"
+  outputs:
+
+    # ---------- LOCAL: DuckDB อ่าน Parquet จาก data lake ตรงๆ ไม่ต้องมี server ----------
+    dev_duckdb:
+      type: duckdb
+      path: "{{ env_var('KINDA_DUCKDB_PATH', '../../data/kinda.duckdb') }}"
+      threads: 4
+      # parquet มาในตัว DuckDB แล้ว; ถ้าอ่านจาก gs:// ให้เปิด httpfs (ต้องมี network ตอน install extension)
+      # extensions: [httpfs]
+
+    # ---------- CLOUD DEV: BigQuery (แยก dataset ตามชื่อ dev) ----------
+    dev_bq:
+      type: bigquery
+      method: oauth                      # ใช้ gcloud auth application-default login
+      project: "{{ env_var('GCP_PROJECT') }}"
+      dataset: "kinda_dev_{{ env_var('USER', 'dev') }}"
+      location: asia-southeast1          # Singapore ใกล้ไทยที่สุด
+      threads: 8
+      priority: interactive
+      maximum_bytes_billed: 2000000000   # 2GB กันเผลอ query ใหญ่ (free tier 1TB/เดือน)
+      job_execution_timeout_seconds: 300
+
+    # ---------- CLOUD PROD: BigQuery รันจาก Airflow ด้วย service account ----------
+    prod_bq:
+      type: bigquery
+      method: service-account
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS', '/opt/airflow/secrets/dbt-sa.json') }}"
+      project: "{{ env_var('GCP_PROJECT') }}"
+      dataset: kinda
+      location: asia-southeast1
+      threads: 8
+      priority: batch
+      maximum_bytes_billed: 5000000000

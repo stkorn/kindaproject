@@ -1,0 +1,4 @@
+platform_id,platform_name,gp_pct,gp_vat_pct,settlement_cycle_days,settlement_lag_days,promo_platform_funded_pct
+GRAB,GrabFood,0.3,0.07,7,2,0.5
+LINEMAN,LINE MAN,0.32,0.07,7,1,0.4
+SHOPEE,ShopeeFood,0.28,0.07,14,3,0.6

@@ -1,0 +1,44 @@
+# เงื่อนไขสัญญาแฟรนไชส์ — ใช้คำนวณ royalty รายเดือนใน dbt (mart: fct_franchise_royalty)
+# royalty_pct: % ของ net sales (หลังหักส่วนลด ไม่รวม VAT) ที่ต้องจ่าย HQ
+# marketing_fee_pct: กองทุนการตลาดรวม
+# min_royalty_thb: ขั้นต่ำต่อเดือน (ถ้าคำนวณได้น้อยกว่านี้ จ่ายขั้นต่ำ)
+# payment_due_day: วันที่ครบกำหนดจ่ายของเดือนถัดไป
+franchise_terms:
+  - franchisee_id: FR-001
+    branch_id: CNX02
+    contract_start: 2024-06-15
+    contract_end: 2029-06-14
+    royalty_pct: 0.06
+    marketing_fee_pct: 0.02
+    min_royalty_thb: 15000
+    payment_due_day: 10
+  - franchisee_id: FR-002
+    branch_id: BKK01
+    contract_start: 2024-09-01
+    contract_end: 2029-08-31
+    royalty_pct: 0.06
+    marketing_fee_pct: 0.02
+    min_royalty_thb: 20000
+    payment_due_day: 10
+  - franchisee_id: FR-002
+    branch_id: BKK02
+    contract_start: 2025-01-20
+    contract_end: 2030-01-19
+    royalty_pct: 0.055      # ลดให้เพราะเปิดสาขาที่ 2
+    marketing_fee_pct: 0.02
+    min_royalty_thb: 20000
+    payment_due_day: 10
+  - franchisee_id: FR-003
+    branch_id: CPN01
+    contract_start: 2025-03-10
+    contract_end: 2030-03-09
+    royalty_pct: 0.05       # สาขาเล็กต่างจังหวัด
+    marketing_fee_pct: 0.015
+    min_royalty_thb: 8000
+    payment_due_day: 15
+
+# HQ ขายวัตถุดิบหลัก (ครีม, แป้งพรีมิกซ์) ให้แฟรนไชส์ — มาร์กอัปจากต้นทุน
+hq_supply_markup_pct: 0.12
+
+# VAT ประเทศไทย
+vat_rate: 0.07

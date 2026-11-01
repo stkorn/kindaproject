@@ -1,0 +1,233 @@
+# Kinda Data Platform — local dev stack
+#
+#   make up            → Kafka + Kafka UI + Spark (master+worker) + Airflow 3 (Postgres, api-server, scheduler, dag-processor, triggerer)
+#   make up-sim        → + POS simulator ยิง event เข้า Kafka
+#
+# RAM โดยประมาณ: Kafka 1G, Spark 3.5G, Airflow 5G, Postgres 0.5G, UI 0.5G ≈ 10GB (Mac 24GB สบาย)
+# ทุก service ใช้ volume ./data เป็น data lake ร่วมกัน (mount ที่ /opt/kinda/data)
+
+x-kinda-mounts: &kinda-mounts
+  - ./data:/opt/kinda/data
+  - ./config:/opt/kinda/config:ro
+  - ./generator:/opt/kinda/generator:ro
+  - ./spark/jobs:/opt/kinda/spark/jobs:ro
+  - ./dbt:/opt/kinda/dbt
+
+x-kinda-env: &kinda-env
+  KINDA_LAKE_ROOT: /opt/kinda/data/lake
+  KINDA_CONFIG_DIR: /opt/kinda/config
+  KINDA_DUCKDB_PATH: /opt/kinda/data/kinda.duckdb
+  KAFKA_BOOTSTRAP: kafka:29092
+  TZ: Asia/Bangkok
+
+services:
+  # ------------------------------------------------------------------ Kafka (KRaft, no ZooKeeper)
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: kinda-kafka
+    ports:
+      - "9092:9092"          # จากเครื่อง host (producer ที่รันนอก docker)
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"     # บังคับสร้าง topic เองเพื่อคุม partition/retention
+      KAFKA_LOG_RETENTION_HOURS: 168               # เก็บ 7 วัน → replay ได้ถ้า Spark พัง
+      KAFKA_HEAP_OPTS: "-Xmx768m -Xms768m"
+      CLUSTER_ID: kinda-local-cluster-0001
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    mem_limit: 1g
+
+  kafka-init:
+    image: apache/kafka:3.8.0
+    container_name: kinda-kafka-init
+    depends_on:
+      kafka: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        B=/opt/kafka/bin/kafka-topics.sh
+        # 5 partitions = 1 ต่อสาขาโดยประมาณ; key=order_id ทำให้ event ของบิลเดียวกันอยู่ partition เดียว
+        $$B --bootstrap-server kafka:29092 --create --if-not-exists --topic pos.orders.v1       --partitions 5 --replication-factor 1 --config retention.ms=604800000
+        $$B --bootstrap-server kafka:29092 --create --if-not-exists --topic pos.order_status.v1 --partitions 5 --replication-factor 1 --config retention.ms=604800000
+        $$B --bootstrap-server kafka:29092 --create --if-not-exists --topic pos.orders.dlq      --partitions 1 --replication-factor 1
+        $$B --bootstrap-server kafka:29092 --list
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: kinda-kafka-ui
+    depends_on: [kafka]
+    ports: ["8080:8080"]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: kinda-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      DYNAMIC_CONFIG_ENABLED: "true"
+    mem_limit: 512m
+
+  # ------------------------------------------------------------------ Spark (standalone cluster)
+  spark-master:
+    image: bitnami/spark:3.5.1
+    container_name: kinda-spark-master
+    environment:
+      SPARK_MODE: master
+      SPARK_RPC_AUTHENTICATION_ENABLED: "no"
+      SPARK_RPC_ENCRYPTION_ENABLED: "no"
+      <<: *kinda-env
+    ports:
+      - "8081:8080"          # Spark master UI
+      - "7077:7077"
+      - "4040:4040"          # Spark application UI (streaming tab มีประโยชน์มาก)
+    volumes: *kinda-mounts
+    mem_limit: 1g
+
+  spark-worker:
+    image: bitnami/spark:3.5.1
+    container_name: kinda-spark-worker
+    depends_on: [spark-master]
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_CORES: 2
+      <<: *kinda-env
+    volumes: *kinda-mounts
+    mem_limit: 2500m
+
+  # ------------------------------------------------------------------ POS simulator (profile: sim)
+  producer:
+    build: { context: ./generator, dockerfile: Dockerfile }
+    container_name: kinda-producer
+    profiles: ["sim"]
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+    environment: *kinda-env
+    volumes:
+      - ./config:/opt/kinda/config:ro
+    command: ["python", "-m", "kinda_sim.producer", "--speed", "${SIM_SPEED:-60}", "--late-rate", "0.02"]
+    restart: "no"
+
+  # ------------------------------------------------------------------ Airflow 3 (LocalExecutor)
+  # Airflow 3 แยก process: api-server (UI+API), scheduler, dag-processor, triggerer
+  postgres:
+    image: postgres:16-alpine
+    container_name: kinda-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+    mem_limit: 512m
+
+  airflow-init:
+    build: { context: ./airflow, dockerfile: Dockerfile }
+    container_name: kinda-airflow-init
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment: &airflow-env
+      <<: *kinda-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Bangkok
+      AIRFLOW__API__BASE_URL: http://localhost:8082
+      AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_SECRET_KEY:-kinda-dev-jwt-secret-change-me}
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-}
+      # dev เท่านั้น: ทุกคนเป็น admin ไม่ต้อง login (prod ใช้ FAB auth manager / SSO)
+      AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: 30
+      # ที่อยู่ของโค้ดภายใน container (DAG อ่านจาก env เหล่านี้)
+      KINDA_DBT_DIR: /opt/kinda/dbt/kinda_finance
+      KINDA_GENERATOR_DIR: /opt/kinda/generator
+      KINDA_SPARK_JOBS: /opt/kinda/spark/jobs
+      SPARK_MASTER: "local[2]"        # งาน batch เล็ก (compaction) รันใน container Airflow เอง; streaming ใช้ cluster
+      DBT_TARGET: ${DBT_TARGET:-dev_duckdb}
+      GCP_PROJECT: ${GCP_PROJECT:-}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS_IN_CONTAINER:-}
+    volumes: &airflow-mounts
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./airflow/logs:/opt/airflow/logs
+      - ./data:/opt/kinda/data
+      - ./config:/opt/kinda/config:ro
+      - ./generator:/opt/kinda/generator:ro
+      - ./spark/jobs:/opt/kinda/spark/jobs:ro
+      - ./dbt:/opt/kinda/dbt
+      - ./secrets:/opt/airflow/secrets:ro
+    command: ["bash", "-c", "airflow db migrate && airflow version"]
+    user: "${AIRFLOW_UID:-50000}:0"
+
+  airflow-apiserver:
+    build: { context: ./airflow, dockerfile: Dockerfile }
+    container_name: kinda-airflow-api
+    depends_on:
+      airflow-init: { condition: service_completed_successfully }
+    environment: *airflow-env
+    volumes: *airflow-mounts
+    ports: ["8082:8080"]
+    command: api-server
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/version"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    user: "${AIRFLOW_UID:-50000}:0"
+    mem_limit: 1500m
+
+  airflow-scheduler:
+    build: { context: ./airflow, dockerfile: Dockerfile }
+    container_name: kinda-airflow-scheduler
+    depends_on:
+      airflow-init: { condition: service_completed_successfully }
+    environment: *airflow-env
+    volumes: *airflow-mounts
+    command: scheduler
+    user: "${AIRFLOW_UID:-50000}:0"
+    mem_limit: 2g
+
+  airflow-dag-processor:
+    build: { context: ./airflow, dockerfile: Dockerfile }
+    container_name: kinda-airflow-dag-processor
+    depends_on:
+      airflow-init: { condition: service_completed_successfully }
+    environment: *airflow-env
+    volumes: *airflow-mounts
+    command: dag-processor
+    user: "${AIRFLOW_UID:-50000}:0"
+    mem_limit: 1g
+
+  airflow-triggerer:
+    build: { context: ./airflow, dockerfile: Dockerfile }
+    container_name: kinda-airflow-triggerer
+    depends_on:
+      airflow-init: { condition: service_completed_successfully }
+    environment: *airflow-env
+    volumes: *airflow-mounts
+    command: triggerer
+    user: "${AIRFLOW_UID:-50000}:0"
+    mem_limit: 512m
+
+volumes:
+  kafka-data:
+  pg-data:

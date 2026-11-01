@@ -1,0 +1,5 @@
+payment_method,fee_pct
+card,0.0165
+promptpay,0.0
+cash,0.0
+platform,0.0

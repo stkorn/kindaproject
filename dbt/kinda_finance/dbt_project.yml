@@ -1,0 +1,50 @@
+name: kinda_finance
+version: 1.0.0
+config-version: 2
+profile: kinda_finance
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # วันแรกของประวัติข้อมูล — ใช้ทำ dim_date และกำหนดขอบ backfill
+  history_start_date: "2025-11-01"
+  # จำนวนวันย้อนหลังที่ incremental model จะ re-process เพื่อรับ late-arriving status events
+  incremental_lookback_days: 3
+  vat_rate: 0.07
+  hq_supply_markup_pct: 0.12
+
+models:
+  kinda_finance:
+    +persist_docs: { relation: true, columns: true }
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+      finance:
+        +tags: ["finance"]
+      ops:
+        +tags: ["ops"]
+
+seeds:
+  kinda_finance:
+    +schema: seeds
+    seed_branches:
+      +column_types: { opened_date: date }
+    seed_product_prices:
+      +column_types: { effective_from: date }
+    seed_franchise_terms:
+      +column_types: { contract_start: date, contract_end: date }
+    seed_promotions:
+      +column_types: { active_from: date, active_to: date }

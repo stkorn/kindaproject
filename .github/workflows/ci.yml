@@ -1,0 +1,97 @@
+# Python env ของ generator/dbt มาจาก poetry.lock (เหมือนเครื่อง dev ทุกประการ); Airflow ยังใช้ pip + constraint ของ Airflow
+# CI: ทุก PR ต้องผ่าน (1) lint + unit test ของ generator (2) dbt build จริงบน DuckDB ด้วยข้อมูล 1 เดือน
+#     (3) Airflow DAG import test  — ไม่ต้องมี cloud credential เลย เพราะ DuckDB target รันในตัว runner
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  generator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pipx install poetry
+      - uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py3.12-${{ hashFiles('poetry.lock') }}
+      - run: poetry sync
+      - name: poetry.lock ตรงกับ pyproject.toml
+        run: poetry check --lock
+      - run: poetry run ruff check generator scripts spark airflow
+      - run: poetry run pytest -q
+
+  dbt-duckdb:
+    runs-on: ubuntu-latest
+    needs: generator
+    env:
+      KINDA_LAKE_ROOT: ${{ github.workspace }}/data/lake
+      KINDA_DUCKDB_PATH: ${{ github.workspace }}/data/ci.duckdb
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt/kinda_finance
+      DBT_TARGET: dev_duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pipx install poetry
+      - uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py3.12-${{ hashFiles('poetry.lock') }}
+      - run: poetry sync
+      - name: Generate 1 month of bronze data
+        run: cd generator && poetry -P .. run python -m kinda_sim.backfill --start 2026-10-01 --end 2026-10-31 --quiet
+      - name: Seeds are in sync with config
+        run: poetry run python scripts/build_seeds.py && git diff --exit-code dbt/kinda_finance/seeds
+      - run: cd dbt/kinda_finance && poetry -P ../.. run dbt deps
+      - run: cd dbt/kinda_finance && poetry -P ../.. run dbt build --target dev_duckdb --fail-fast
+      - name: Incremental run (second pass must also pass)
+        run: cd dbt/kinda_finance && poetry -P ../.. run dbt build --target dev_duckdb --select fct_orders+ --fail-fast
+
+  airflow-dags:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          pip install "apache-airflow==3.3.2" "apache-airflow-providers-standard" \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.3.2/constraints-3.11.txt"
+      - name: DAG import test
+        env:
+          AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+        run: |
+          airflow db migrate -q
+          python - <<'EOF'
+          from airflow.models import DagBag
+          bag = DagBag("airflow/dags")
+          assert not bag.import_errors, bag.import_errors
+          print("DAGs:", sorted(bag.dag_ids))
+          assert {"kinda_daily_finance", "kinda_weekly_settlements", "kinda_monthly_royalty", "kinda_streaming_health"} <= set(bag.dag_ids)
+          EOF
+
+  # งานนี้รันเฉพาะ main และต้องตั้ง secret GCP_SA_KEY ก่อน — ทดสอบว่า SQL compile กับ BigQuery ได้จริง
+  dbt-bigquery-compile:
+    if: github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
+    runs-on: ubuntu-latest
+    needs: dbt-duckdb
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt/kinda_finance
+      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with: { credentials_json: "${{ secrets.GCP_SA_KEY }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pipx install poetry
+      - uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py3.12-${{ hashFiles('poetry.lock') }}
+      - run: poetry sync --with bigquery
+      - run: cd dbt/kinda_finance && poetry -P ../.. run dbt deps && poetry -P ../.. run dbt compile --target dev_bq

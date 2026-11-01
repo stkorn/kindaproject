@@ -1,0 +1,5 @@
+franchisee_id,branch_id,contract_start,contract_end,royalty_pct,marketing_fee_pct,min_royalty_thb,payment_due_day
+FR-001,CNX02,2024-06-15,2029-06-14,0.06,0.02,15000.0,10
+FR-002,BKK01,2024-09-01,2029-08-31,0.06,0.02,20000.0,10
+FR-002,BKK02,2025-01-20,2030-01-19,0.055,0.02,20000.0,10
+FR-003,CPN01,2025-03-10,2030-03-09,0.05,0.015,8000.0,15

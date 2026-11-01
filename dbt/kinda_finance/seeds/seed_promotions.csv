@@ -1,0 +1,4 @@
+promo_code,description,discount_value,channels,active_from,active_to
+BUY5GET1,ซื้อขนมปัง 5 แถม 1,0.1667,walk_in,2025-11-01,2026-12-31
+GRAB20,ส่วนลด Grab 20% (platform-funded 50%),0.2,delivery,2026-03-01,2026-05-31
+RAINY10,หน้าฝนลด 10%,0.1,walk_in|delivery,2026-07-01,2026-09-30

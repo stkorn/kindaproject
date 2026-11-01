@@ -1,0 +1,36 @@
+# data lake / warehouse ที่ generate ได้ใหม่เสมอ
+data/lake/
+data/*.duckdb
+data/*.duckdb.wal
+
+# secrets
+.env
+secrets/
+*.json
+!config/**/*.json
+!generator/kinda_sim/schemas/*.json
+
+# python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+dbt/kinda_finance/target/
+dbt/kinda_finance/dbt_packages/
+dbt/kinda_finance/logs/
+
+# airflow
+airflow/logs/
+airflow/*.cfg
+airflow/webserver_config.py
+
+# spark
+spark/**/metastore_db/
+derby.log
+
+.DS_Store
+_to_delete/

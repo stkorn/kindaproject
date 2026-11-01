@@ -1,0 +1,40 @@
+version: 2
+
+# Bronze layer = ไฟล์ Parquet ใน data lake ที่ Spark/backfill เขียน (append-only, raw, มีซ้ำได้)
+#   - DuckDB:   อ่านไฟล์ตรงผ่าน meta.external_location  ({name} ถูกแทนด้วยชื่อตาราง)
+#   - BigQuery: external tables ใน dataset kinda_bronze ชี้ไป gs://<bucket>/bronze/<table>/*  (สร้างด้วย scripts/gcp/create_external_tables.sh)
+sources:
+  - name: bronze
+    description: "Raw events และไฟล์จากระบบต้นทาง (POS, Delivery platform, ERP-lite) ยังไม่ผ่านการทำความสะอาด"
+    database: "{{ env_var('GCP_PROJECT', 'kinda') }}"
+    schema: kinda_bronze
+    meta:
+      external_location: "read_parquet('{{ env_var('KINDA_LAKE_ROOT', '../../data/lake') }}/bronze/{name}/*/*.parquet', hive_partitioning = true, union_by_name = true)"
+    loaded_at_field: "cast(dt as timestamp)"
+    freshness:
+      warn_after: { count: 36, period: hour }
+      error_after: { count: 72, period: hour }
+    tables:
+      - name: orders
+        description: "1 แถวต่อบิล ณ เวลาที่สร้าง (status = created เสมอ) จาก POS หรือ platform API"
+        columns:
+          - name: order_id
+            description: "รหัสบิล <branch>-<yyyymmdd>-<seq>"
+          - name: event_id
+            description: "UUID ของ event — ใช้ dedupe เมื่อ Kafka ส่งซ้ำ (at-least-once)"
+      - name: order_items
+        description: "รายการสินค้าในบิล ราคาเป็น snapshot ณ วันขาย"
+      - name: order_status_events
+        description: "การเปลี่ยนสถานะบิล: created → completed | voided | accepted → ready_for_pickup → completed | cancelled"
+      - name: branch_daily_costs
+        description: "ต้นทุนรายวันต่อสาขา (ingredients, labor, rent, utilities) จาก ERP-lite"
+        freshness: null
+      - name: platform_settlements
+        description: "หัวใบแจ้งยอดโอนเงินจาก delivery platform 1 แถวต่อรอบ"
+        freshness: null
+      - name: platform_settlement_lines
+        description: "รายละเอียดการจ่ายรายออเดอร์ใน settlement — มี payout, adjustment, duplicate"
+        freshness: null
+      - name: hq_supply_invoices
+        description: "ใบแจ้งหนี้วัตถุดิบที่ HQ ขายให้แฟรนไชส์ รายเดือน"
+        freshness: null

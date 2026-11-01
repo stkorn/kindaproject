@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: stg_pos__orders
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: gross_amount_thb
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 0 }
+      - name: channel
+        tests:
+          - accepted_values:
+              arguments: { values: ["walk_in", "delivery"] }
+  - name: stg_pos__order_items
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, line_no]
+    columns:
+      - name: qty
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: { min_value: 1 }
+  - name: stg_pos__order_status_events
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              arguments: { values: ["created", "accepted", "ready_for_pickup", "completed", "voided", "cancelled"] }
+  - name: stg_erp__branch_daily_costs
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [branch_id, cost_date, cost_type]
+  - name: stg_platform__settlements
+    columns:
+      - name: statement_id
+        tests: [unique, not_null]
+  - name: stg_platform__settlement_lines
+    description: "ตั้งใจไม่ test unique เพราะ duplicate เป็นสิ่งที่ต้องตรวจจับใน recon"
+  - name: stg_hq__supply_invoices
+    columns:
+      - name: invoice_id
+        tests: [unique, not_null]

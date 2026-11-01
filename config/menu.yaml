@@ -1,0 +1,182 @@
+# เมนูของ Kinda — ราคาขาย (THB), ต้นทุนวัตถุดิบต่อหน่วย (unit_cost_thb) และความนิยม (popularity weight)
+# price_history: ให้ generator จำลองการปรับราคา (1 พ.ค. 2026) เพื่อฝึก SCD Type 2 ใน dbt
+# NOTE: unit_cost เป็นต้นทุนวัตถุดิบ (ingredients + packaging) ไม่รวมค่าแรง/ค่าเช่า
+products:
+  # ---------- ขนมปังไส้ครีม ----------
+  - product_id: BRD-HOK
+    product_name: ขนมปังไส้ครีมนมฮอกไกโด
+    category: bread
+    subcategory: cream_bun
+    price_thb: 45
+    unit_cost_thb: 14.5
+    popularity: 1.00
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 42 }
+      - { effective_from: 2026-05-01, price_thb: 45 }
+  - product_id: BRD-BSM
+    product_name: ขนมปังนมเนยน้ำตาล
+    category: bread
+    subcategory: cream_bun
+    price_thb: 35
+    unit_cost_thb: 9.8
+    popularity: 0.85
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 35 }
+  - product_id: BRD-CHO
+    product_name: ขนมปังไส้ครีมช็อกโกแลต
+    category: bread
+    subcategory: cream_bun
+    price_thb: 45
+    unit_cost_thb: 15.2
+    popularity: 0.80
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 42 }
+      - { effective_from: 2026-05-01, price_thb: 45 }
+  - product_id: BRD-OVT
+    product_name: ขนมปังไส้ครีมโอวัลติน
+    category: bread
+    subcategory: cream_bun
+    price_thb: 45
+    unit_cost_thb: 14.0
+    popularity: 0.70
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 42 }
+      - { effective_from: 2026-05-01, price_thb: 45 }
+  - product_id: BRD-MAT
+    product_name: ขนมปังไส้ครีมมัทฉะ
+    category: bread
+    subcategory: cream_bun
+    price_thb: 49
+    unit_cost_thb: 17.5
+    popularity: 0.55
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 49 }
+  - product_id: BRD-STR
+    product_name: ขนมปังไส้ครีมสตรอว์เบอร์รี
+    category: bread
+    subcategory: cream_bun
+    price_thb: 49
+    unit_cost_thb: 16.8
+    popularity: 0.50
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 49 }
+  - product_id: BRD-CUS
+    product_name: ขนมปังไส้คัสตาร์ด
+    category: bread
+    subcategory: cream_bun
+    price_thb: 39
+    unit_cost_thb: 11.5
+    popularity: 0.60
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 39 }
+  - product_id: BRD-BOX6
+    product_name: กล่องรวม 6 ชิ้น
+    category: bread
+    subcategory: bundle
+    price_thb: 239
+    unit_cost_thb: 82.0
+    popularity: 0.30
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 229 }
+      - { effective_from: 2026-05-01, price_thb: 239 }
+
+  # ---------- เครื่องดื่ม ----------
+  - product_id: DRK-MANGO
+    product_name: มะม่วงปั่น
+    category: drink
+    subcategory: smoothie
+    price_thb: 65
+    unit_cost_thb: 18.0
+    popularity: 0.55
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 65 }
+  - product_id: DRK-STRAW
+    product_name: สตรอว์เบอร์รีปั่น
+    category: drink
+    subcategory: smoothie
+    price_thb: 69
+    unit_cost_thb: 21.0
+    popularity: 0.45
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 69 }
+  - product_id: DRK-BERRY
+    product_name: มิกซ์เบอร์รีปั่น
+    category: drink
+    subcategory: smoothie
+    price_thb: 75
+    unit_cost_thb: 24.5
+    popularity: 0.35
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 75 }
+  - product_id: DRK-PASS
+    product_name: เสาวรสปั่น
+    category: drink
+    subcategory: smoothie
+    price_thb: 65
+    unit_cost_thb: 17.0
+    popularity: 0.40
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 65 }
+  - product_id: DRK-MILK
+    product_name: นมเย็น
+    category: drink
+    subcategory: milk
+    price_thb: 45
+    unit_cost_thb: 12.0
+    popularity: 0.75
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 45 }
+  - product_id: DRK-COCOA
+    product_name: โกโก้เย็น
+    category: drink
+    subcategory: milk
+    price_thb: 55
+    unit_cost_thb: 15.5
+    popularity: 0.70
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 55 }
+  - product_id: DRK-THAITEA
+    product_name: ชาไทยเย็น
+    category: drink
+    subcategory: tea
+    price_thb: 50
+    unit_cost_thb: 13.0
+    popularity: 0.60
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 50 }
+  - product_id: DRK-WATER
+    product_name: น้ำดื่ม
+    category: drink
+    subcategory: other
+    price_thb: 15
+    unit_cost_thb: 6.0
+    popularity: 0.40
+    price_history:
+      - { effective_from: 2025-01-01, price_thb: 15 }
+
+# โปรโมชัน (ใช้สร้าง discount ให้สมจริง)
+promotions:
+  - promo_code: BUY5GET1
+    description: ซื้อขนมปัง 5 แถม 1
+    discount_type: percent
+    discount_value: 0.1667
+    channel: ["walk_in"]
+    active_from: 2025-11-01
+    active_to: 2026-12-31
+    probability: 0.08
+  - promo_code: GRAB20
+    description: ส่วนลด Grab 20% (platform-funded 50%)
+    discount_type: percent
+    discount_value: 0.20
+    channel: ["delivery"]
+    active_from: 2026-03-01
+    active_to: 2026-05-31
+    probability: 0.25
+  - promo_code: RAINY10
+    description: หน้าฝนลด 10%
+    discount_type: percent
+    discount_value: 0.10
+    channel: ["walk_in", "delivery"]
+    active_from: 2026-07-01
+    active_to: 2026-09-30
+    probability: 0.12

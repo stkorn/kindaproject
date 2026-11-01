@@ -1,0 +1,37 @@
+# Delivery platforms และโครงสร้างค่าธรรมเนียม — ใช้ใน generator และ dbt (seed: delivery_platform_fees)
+# gp_pct: ค่าคอมมิชชั่น (Gross Profit share) คิดจากราคาอาหาร ก่อน VAT ของค่าคอม
+# settlement_cycle_days: platform โอนเงินให้ร้านทุกกี่วัน
+# settlement_lag_days: หลังจบรอบ กี่วันเงินถึงถึงบัญชี
+# promo_platform_funded_pct: platform ออกส่วนลดเองกี่ % (ที่เหลือร้านออก)
+platforms:
+  - platform_id: GRAB
+    platform_name: GrabFood
+    gp_pct: 0.30
+    gp_vat_pct: 0.07
+    settlement_cycle_days: 7
+    settlement_lag_days: 2
+    promo_platform_funded_pct: 0.50
+    share_of_delivery: 0.50       # สัดส่วนออเดอร์ delivery ที่มาจาก platform นี้
+  - platform_id: LINEMAN
+    platform_name: LINE MAN
+    gp_pct: 0.32
+    gp_vat_pct: 0.07
+    settlement_cycle_days: 7
+    settlement_lag_days: 1
+    promo_platform_funded_pct: 0.40
+    share_of_delivery: 0.35
+  - platform_id: SHOPEE
+    platform_name: ShopeeFood
+    gp_pct: 0.28
+    gp_vat_pct: 0.07
+    settlement_cycle_days: 14
+    settlement_lag_days: 3
+    promo_platform_funded_pct: 0.60
+    share_of_delivery: 0.15
+
+# ความ "สกปรก" ของข้อมูล settlement ที่จำลอง เพื่อฝึก reconciliation
+settlement_noise:
+  missing_order_rate: 0.004       # ออเดอร์ที่ร้านมีแต่ platform ไม่จ่าย (ต้องตาม)
+  amount_mismatch_rate: 0.006     # ยอดไม่ตรง (ปัดเศษ/ค่าปรับ)
+  late_adjustment_rate: 0.003     # มี adjustment มาในรอบถัดไป
+  duplicate_rate: 0.001           # platform จ่ายซ้ำ (ต้องคืน)

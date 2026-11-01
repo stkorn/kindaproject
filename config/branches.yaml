@@ -1,0 +1,72 @@
+# สาขาทั้งหมดของ Kinda — ข้อมูลนี้ใช้ทั้งใน data generator และเป็น dbt seed (dim_branch)
+# ownership: HQ = ร้านของบริษัทเอง, FRANCHISE = ร้านแฟรนไชส์ (ต้องจ่าย royalty)
+# size_factor: ตัวคูณปริมาณบิลเทียบกับสาขาอ้างอิง (1.0 = ~220 บิล/วัน)
+# delivery_share: สัดส่วนบิลที่มาจาก delivery platform (กรุงเทพสูงกว่าต่างจังหวัด)
+branches:
+  - branch_id: CNX01
+    branch_name: Kinda นิมมานเหมินท์
+    province: เชียงใหม่
+    region: North
+    ownership: HQ
+    franchisee_id: null
+    opened_date: 2023-03-01
+    size_factor: 1.15
+    delivery_share: 0.30
+    monthly_rent_thb: 45000
+    staff_count: 5
+    timezone: Asia/Bangkok
+  - branch_id: CNX02
+    branch_name: Kinda เซ็นทรัล เฟสติวัล เชียงใหม่
+    province: เชียงใหม่
+    region: North
+    ownership: FRANCHISE
+    franchisee_id: FR-001
+    opened_date: 2024-06-15
+    size_factor: 1.00
+    delivery_share: 0.25
+    monthly_rent_thb: 85000
+    staff_count: 5
+  - branch_id: BKK01
+    branch_name: Kinda อารีย์
+    province: กรุงเทพมหานคร
+    region: Central
+    ownership: FRANCHISE
+    franchisee_id: FR-002
+    opened_date: 2024-09-01
+    size_factor: 1.30
+    delivery_share: 0.48
+    monthly_rent_thb: 70000
+    staff_count: 6
+  - branch_id: BKK02
+    branch_name: Kinda สยามสแควร์
+    province: กรุงเทพมหานคร
+    region: Central
+    ownership: FRANCHISE
+    franchisee_id: FR-002
+    opened_date: 2025-01-20
+    size_factor: 1.45
+    delivery_share: 0.42
+    monthly_rent_thb: 120000
+    staff_count: 7
+  - branch_id: CPN01
+    branch_name: Kinda ชุมพร
+    province: ชุมพร
+    region: South
+    ownership: FRANCHISE
+    franchisee_id: FR-003
+    opened_date: 2025-03-10
+    size_factor: 0.70
+    delivery_share: 0.15
+    monthly_rent_thb: 18000
+    staff_count: 3
+
+franchisees:
+  - franchisee_id: FR-001
+    franchisee_name: บจก. ลานนาเบเกอรี่
+    contact_province: เชียงใหม่
+  - franchisee_id: FR-002
+    franchisee_name: บจก. ครีมมี่ แคปปิตอล
+    contact_province: กรุงเทพมหานคร
+  - franchisee_id: FR-003
+    franchisee_name: คุณสมชาย ใจดี (บุคคลธรรมดา)
+    contact_province: ชุมพร

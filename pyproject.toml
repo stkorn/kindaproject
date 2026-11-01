@@ -1,0 +1,59 @@
+# Python environment ของทั้ง repo — จัดการด้วย Poetry
+#
+#   make install        → poetry sync  (main + dbt + dev)
+#   make install-all    → + bigquery + kafka  (optional groups)
+#   poetry run <cmd>    → รันใน env โดยไม่ต้อง activate  (Makefile ทำให้แล้ว)
+#
+# อะไร "ไม่อยู่" ในนี้ และทำไม
+#   - Airflow  : รันใน Docker image ของตัวเอง (airflow/Dockerfile) ด้วย constraint file ทางการของ Airflow
+#                ซึ่งชนกับ resolver ของ Poetry ได้ง่าย → แยก env กันดีกว่า
+#   - PySpark  : รันใน Spark container (bitnami/spark) เวอร์ชันต้องตรงกับ cluster ไม่ใช่เครื่องเรา
+#   - generator: เป็น package แยก (generator/pyproject.toml, setuptools) เพราะ Docker image ของ producer
+#                ติดตั้งด้วย pip ได้ตรงๆ — ที่นี่ดึงมาเป็น path dependency แบบ develop (แก้โค้ดมีผลทันที)
+
+[project]
+name = "kinda-data-platform"
+version = "0.1.0"
+description = "Finance data platform for the Kinda bakery franchise (learning project)"
+requires-python = ">=3.11,<3.15"
+
+[tool.poetry]
+package-mode = false            # repo นี้ไม่ใช่ library ที่จะ publish — Poetry ใช้จัดการ env + lock อย่างเดียว
+
+[tool.poetry.dependencies]
+kinda-sim = { path = "generator", develop = true }
+
+# ---------- dbt + warehouse local ----------
+# duckdb ถูก lock ไว้ใน poetry.lock → dbt, make query, Airflow task (dev) ใช้ storage format เดียวกันเสมอ
+# (ปัญหา "database file with version number …" เกิดจาก duckdb คนละเวอร์ชัน)
+[tool.poetry.group.dbt.dependencies]
+dbt-core = ">=1.10,<2.0"
+dbt-duckdb = ">=1.9,<2.0"
+duckdb = ">=2.0,<3.0"
+
+# ---------- cloud (M8) ----------
+[tool.poetry.group.bigquery]
+optional = true
+[tool.poetry.group.bigquery.dependencies]
+dbt-bigquery = ">=1.9,<2.0"
+google-cloud-bigquery = ">=3.20"
+gcsfs = ">=2024.6"
+
+# ---------- Kafka producer รันนอก Docker (M3) ----------
+[tool.poetry.group.kafka]
+optional = true
+[tool.poetry.group.kafka.dependencies]
+confluent-kafka = ">=2.4"
+
+# ---------- dev tools ----------
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0"
+ruff = ">=0.5"
+sqlfluff = ">=3.0"
+
+[tool.pytest.ini_options]
+testpaths = ["generator/tests"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["dbt/kinda_finance/dbt_packages", "airflow/logs"]

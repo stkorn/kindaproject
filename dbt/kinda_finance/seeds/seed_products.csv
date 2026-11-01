@@ -1,0 +1,17 @@
+product_id,product_name,category,subcategory,unit_cost_thb
+BRD-HOK,ขนมปังไส้ครีมนมฮอกไกโด,bread,cream_bun,14.5
+BRD-BSM,ขนมปังนมเนยน้ำตาล,bread,cream_bun,9.8
+BRD-CHO,ขนมปังไส้ครีมช็อกโกแลต,bread,cream_bun,15.2
+BRD-OVT,ขนมปังไส้ครีมโอวัลติน,bread,cream_bun,14.0
+BRD-MAT,ขนมปังไส้ครีมมัทฉะ,bread,cream_bun,17.5
+BRD-STR,ขนมปังไส้ครีมสตรอว์เบอร์รี,bread,cream_bun,16.8
+BRD-CUS,ขนมปังไส้คัสตาร์ด,bread,cream_bun,11.5
+BRD-BOX6,กล่องรวม 6 ชิ้น,bread,bundle,82.0
+DRK-MANGO,มะม่วงปั่น,drink,smoothie,18.0
+DRK-STRAW,สตรอว์เบอร์รีปั่น,drink,smoothie,21.0
+DRK-BERRY,มิกซ์เบอร์รีปั่น,drink,smoothie,24.5
+DRK-PASS,เสาวรสปั่น,drink,smoothie,17.0
+DRK-MILK,นมเย็น,drink,milk,12.0
+DRK-COCOA,โกโก้เย็น,drink,milk,15.5
+DRK-THAITEA,ชาไทยเย็น,drink,tea,13.0
+DRK-WATER,น้ำดื่ม,drink,other,6.0
