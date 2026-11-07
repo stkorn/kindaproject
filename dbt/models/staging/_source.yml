@@ -1,0 +1,42 @@
+version: 2
+
+sources:
+  - name: bronze
+    config:
+      external_location: "read_parquet('data/bronze/{name}/*/*.parquet', hive_partitioning = true)"
+
+    tables:
+      - name: orders
+        description: Kinda bill orders
+        columns:
+          - name: order_id
+            description: Order ID
+          - name: branch_id
+            description: Branch ID
+          - name: order_time
+            description: Order timestamp
+          - name: channel_id
+            description: Channel ID (lineman, grab, shopeefood, etc.)
+          - name: total_price_incl_vat_thb
+            description: Total price include VAT of the order
+          - name: platform_order_ref
+            description: Platform order reference as order id
+          - name: status
+            description: Order status (completed, cancelled_by_customer, cancelled_by_branch)
+          - name: order_date
+            description: Order date
+      - name: order_items
+        description: Kinda bill order items
+        columns:
+          - name: order_id
+            description: Order ID
+          - name: line_no
+            description: Line number of the order item
+          - name: menu_id
+            description: Menu ID of the product in the order item
+          - name: quantity
+            description: Quantity of the product in the order item
+          - name: unit_price_incl_vat_thb
+            description: Price include VAT of the product in the order item
+          - name: order_date
+            description: Order date

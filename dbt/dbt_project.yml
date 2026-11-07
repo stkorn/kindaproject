@@ -1,0 +1,10 @@
+name: kinda
+version: "1.0.0"
+profile: kinda
+
+model-paths: ["models"]
+
+models:
+  kinda:
+    staging:
+      +materialized: view

@@ -1,0 +1,6 @@
+kinda:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: data/kinda.duckdb
