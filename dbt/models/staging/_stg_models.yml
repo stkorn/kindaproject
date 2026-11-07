@@ -1,0 +1,52 @@
+models:
+  - name: stg_orders
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - unique
+      - name: branch_id
+        data_tests:
+          - not_null
+      - name: channel_id
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['walk_in', 'lineman', 'grab', 'shopeefood']
+      - name: order_time
+        data_tests:
+          - not_null
+      - name: total_price_incl_vat_thb
+        data_tests:
+          - not_null
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['cancelled_by_customer', 'cancelled_by_branch', 'completed']
+  - name: stg_order_items
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: line_no
+        data_tests:
+          - not_null
+      - name: menu_id
+        data_tests:
+          - not_null
+      - name: quantity
+        data_tests:
+          - not_null
+      - name: unit_price_incl_vat_thb
+        data_tests:
+          - not_null
+      - name: order_date
+        data_tests:
+          - not_null
