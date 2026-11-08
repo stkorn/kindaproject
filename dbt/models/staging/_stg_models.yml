@@ -20,6 +20,12 @@ models:
       - name: total_price_incl_vat_thb
         data_tests:
           - not_null
+      - name: platform_order_ref
+        data_tests:
+          # ADR-003: delivery ต้องมีเลขของ platform · walk_in ไม่มี จึงตรวจเฉพาะแถวที่ไม่ใช่ walk_in
+          - not_null:
+              config:
+                where: "channel_id != 'walk_in'"
       - name: status
         data_tests:
           - not_null
