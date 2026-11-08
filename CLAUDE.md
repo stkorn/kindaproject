@@ -85,6 +85,6 @@ Data platform ด้านการเงินสำหรับร้านข
 - `make install` — `poetry check --lock` → `poetry sync` (ลบแพ็กเกจนอก lock) → `pre-commit install`
 - `make lint` — `ruff check .` (config อยู่ใน `pyproject.toml` `[tool.ruff.lint]`)
 - `make test` — `pytest` เฉพาะ `tests/` (`testpaths`)
-- `make generate` — สร้างบิล 12 เดือนลง `data/bronze/` (เขียนทับได้, idempotent) · ช่วงอื่นใช้ `poetry run python -m generator --start YYYY-MM-DD --end YYYY-MM-DD`
+- `make generate` — export reference data ลง `data/reference/` + สร้างบิล 12 เดือนลง `data/bronze/` (เขียนทับได้, idempotent; `--out` คือราก `data/`) · ช่วงอื่นใช้ `poetry run python -m generator --start YYYY-MM-DD --end YYYY-MM-DD`
 - Spark tests อยู่ใน `streaming/tests/` รันใน container (M4) ไม่ใช่ root venv
 - pre-commit: ruff เป็น `repo: local` ใช้ตัวใน `.venv` เวอร์ชันเดียวกับ `poetry.lock`

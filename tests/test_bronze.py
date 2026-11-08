@@ -101,7 +101,7 @@ def test_cli_writes_every_day_and_every_branch(tmp_path):
 
     for day in (date(2026, 11, 2), date(2026, 11, 3)):
         branch_ids = set(
-            pq.read_table(partition_path(tmp_path, "orders", day))[
+            pq.read_table(partition_path(tmp_path / "bronze", "orders", day))[
                 "branch_id"
             ].to_pylist()
         )
@@ -120,8 +120,8 @@ def test_cli_output_does_not_depend_on_range(tmp_path: Path):
 
     day = date(2026, 11, 3)
     assert (
-        partition_path(wide, "orders", day).read_bytes()
-        == partition_path(narrow, "orders", day).read_bytes()
+        partition_path(wide / "bronze", "orders", day).read_bytes()
+        == partition_path(narrow / "bronze", "orders", day).read_bytes()
     )
 
 

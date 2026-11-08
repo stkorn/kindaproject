@@ -42,10 +42,10 @@ def partition_path(root: Path, table: str, day: date) -> Path:
     return root / table / f"order_date={day.isoformat()}" / "part-0.parquet"
 
 
-def write_table(rows: list[Order | OrderItem], schema: pa.Schema, path: Path) -> None:
-    # vars(): แถวเป็น dict ที่ชื่อ field ตรงกับคอลัมน์ · ไม่มีบิลก็ยังเขียนไฟล์ว่าง
-    # เพื่อให้ partition เดิมถูกแทนที่ ไม่ค้างข้อมูลรุ่นเก่า
-    table = pa.Table.from_pylist([vars(r) for r in rows], schema=schema)
+def write_table(rows: list[dict], schema: pa.Schema, path: Path) -> None:
+    # ไม่มีแถวก็ยังเขียนไฟล์ว่าง เพื่อให้ไฟล์เดิมถูกแทนที่ ไม่ค้างข้อมูลรุ่นเก่า
+    # reference.py ใช้ร่วมด้วย
+    table = pa.Table.from_pylist(rows, schema=schema)
     path.parent.mkdir(parents=True, exist_ok=True)
     # เขียนไฟล์ชั่วคราวก่อนแล้ว replace: ถ้าตายกลางทาง ไฟล์เดิมยังครบ ไม่มีไฟล์ครึ่งเดียว
     tmp = path.with_suffix(".tmp")
@@ -56,5 +56,12 @@ def write_table(rows: list[Order | OrderItem], schema: pa.Schema, path: Path) ->
 def write_day(
     orders: list[Order], items: list[OrderItem], day: date, root: Path
 ) -> None:
-    write_table(orders, ORDERS_SCHEMA, partition_path(root, "orders", day))
-    write_table(items, ORDER_ITEMS_SCHEMA, partition_path(root, "order_items", day))
+    # vars(): dataclass เป็น dict ที่ชื่อ field ตรงกับคอลัมน์
+    write_table(
+        [vars(o) for o in orders], ORDERS_SCHEMA, partition_path(root, "orders", day)
+    )
+    write_table(
+        [vars(i) for i in items],
+        ORDER_ITEMS_SCHEMA,
+        partition_path(root, "order_items", day),
+    )
