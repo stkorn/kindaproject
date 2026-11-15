@@ -1,0 +1,24 @@
+models:
+  - name: stg_menu
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: menu_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - unique
+      - name: menu_name
+        data_type: varchar
+        data_tests:
+          - not_null
+      - name: price_incl_vat_thb
+        data_type: decimal(10,2)
+        data_tests:
+          - not_null
+      - name: cost_thb
+        # ADR-007 คำถามเปิด: ยังไม่ได้ตัดสินว่ารวม VAT หรือไม่ ต้องตอบก่อนทำ P&L
+        data_type: decimal(10,2)
+        data_tests:
+          - not_null

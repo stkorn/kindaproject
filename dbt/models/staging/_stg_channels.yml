@@ -1,0 +1,36 @@
+models:
+  - name: stg_channels
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: channel_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - unique
+      - name: channel_name
+        data_type: varchar
+        data_tests:
+          - not_null
+      - name: gp_rate
+        # ADR-007: อัตราเป็น decimal(5,4) · ตัวคูณของเงินทุกบิล delivery ห้าม null
+        data_type: decimal(5,4)
+        data_tests:
+          - not_null
+      - name: settlement_type
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['days_after', 'weekly']
+      - name: settlement_days
+        data_type: integer
+      - name: settlement_weekday
+        data_type: varchar
+        data_tests:
+          # accepted_values ข้ามแถวที่เป็น null อยู่แล้ว ไม่ต้องใส่ null ใน list
+          - accepted_values:
+              arguments:
+                values: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']

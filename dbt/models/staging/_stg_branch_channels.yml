@@ -1,0 +1,23 @@
+models:
+  - name: stg_branch_channels
+    # PK คู่ (branch_id, channel_id) ตรวจใน tests/assert_branch_channels_pk_unique.sql
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: branch_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_branches')
+                field: branch_id
+      - name: channel_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_channels')
+                field: channel_id

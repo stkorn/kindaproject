@@ -1,0 +1,22 @@
+models:
+  - name: stg_cities
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: city_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - unique
+      - name: city_name
+        data_type: varchar
+        data_tests:
+          - not_null
+      - name: region
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['north', 'northeast', 'central', 'south']

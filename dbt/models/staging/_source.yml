@@ -40,3 +40,70 @@ sources:
             description: Price include VAT of the product in the order item
           - name: order_date
             description: Order date
+  - name: reference
+    config:
+      external_location: "read_parquet('data/reference/{name}.parquet', hive_partitioning = false)"
+
+    tables:
+      - name: branches
+        description: Kinda branches
+        columns:
+          - name: branch_id
+            description: Branch ID
+          - name: branch_name
+            description: Branch name
+          - name: city_id
+            description: City of the branch
+          - name: franchisee_id
+            description: Franchisee ID of the branch
+      - name: branch_channels
+        description: Bridge table, one row per channel a branch sells on (PK branch_id + channel_id)
+        columns:
+          - name: branch_id
+            description: Branch ID
+          - name: channel_id
+            description: Channel ID the branch sells on
+      - name: channels
+        description: Sales channels (walk-in and delivery platforms)
+        columns:
+          - name: channel_id
+            description: Channel ID
+          - name: channel_name
+            description: Channel display name
+          - name: gp_rate
+            description: Platform commission (GP) rate on the pre-VAT amount, decimal(5,4)
+          - name: settlement_type
+            description: How the platform pays out (days_after, weekly)
+          - name: settlement_days
+            description: Days after sale until payout; null when settlement_type is weekly
+          - name: settlement_weekday
+            description: Payout weekday (mon..sun); null when settlement_type is days_after
+      - name: franchisees
+        description: Franchisees that own branches (HQ owns its own branches)
+        columns:
+          - name: franchisee_id
+            description: Franchisee ID
+          - name: franchisee_name
+            description: Franchisee legal name
+          - name: royalty_rate
+            description: Royalty rate charged by HQ, decimal(5,4)
+      - name: cities
+        description: Cities where Kinda has branches
+        columns:
+          - name: city_id
+            description: City ID
+          - name: city_name
+            description: City name
+          - name: region
+            description: Region of Thailand (north, northeast, central, south)
+      - name: menu
+        description: Menu items with current price and unit cost
+        columns:
+          - name: menu_id
+            description: Menu ID
+          - name: menu_name
+            description: Menu name (Thai)
+          - name: price_incl_vat_thb
+            description: Selling price including VAT
+          - name: cost_thb
+            description: Unit cost; whether it includes VAT is still open (ADR-007)

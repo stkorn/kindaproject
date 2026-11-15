@@ -1,0 +1,31 @@
+models:
+  - name: stg_branches
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: branch_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - unique
+      - name: branch_name
+        data_type: varchar
+        data_tests:
+          - not_null
+      - name: city_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_cities')
+                field: city_id
+      - name: franchisee_id
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_franchisees')
+                field: franchisee_id
