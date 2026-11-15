@@ -8,12 +8,17 @@ models:
       - name: branch_id
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_branches')
+                field: branch_id
       - name: channel_id
         data_tests:
           - not_null
-          - accepted_values:
+          - relationships:
               arguments:
-                values: ['walk_in', 'lineman', 'grab', 'shopeefood']
+                to: ref('stg_channels')
+                field: channel_id
       - name: order_time
         data_tests:
           - not_null
@@ -47,6 +52,10 @@ models:
       - name: menu_id
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_menu')
+                field: menu_id
       - name: quantity
         data_tests:
           - not_null
