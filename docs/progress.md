@@ -3,9 +3,9 @@
 > Claude อัปเดตไฟล์นี้ตอนจบทุก session · ผู้ใช้แก้/เติมได้เสมอ
 
 ## สถานะปัจจุบัน
-- **Milestone**: M1 — Business config + data generator (โค้ดครบตาม DoD รอ commit และ merge) · M0 ✅ merged (PR #1, `44ad4c5`)
-- **Branch**: `m1-generator`
-- **ก้าวถัดไป**: commit งาน generator, เปิด PR เข้า `main`, แล้วเริ่ม M2 (dbt อ่าน bronze)
+- **Milestone**: M2 — dbt (staging เสร็จ, ต่อด้วย source `reference` แล้วไป marts) · M1 ✅ merged (PR #2, `98426e1`) · M0 ✅ merged (PR #1, `44ad4c5`)
+- **Branch**: `m2-dbt`
+- **ก้าวถัดไป**: commit source `reference` ใน `_source.yml` (ยังไม่ commit) → staging ของ reference + tests ตาม ADR-007 → ตอบคำถาม `cost` รวม VAT ไหม → `fct_orders` ตาม ADR-006
 
 ## Log
 ### 2026-11-01 — เริ่มใหม่จากศูนย์
@@ -31,6 +31,17 @@
 - DoD เพิ่มสาขา: ลองเพิ่ม BKK03 ใน config อย่างเดียว ได้บิลของสาขาใหม่ และสาขาเดิมไม่เปลี่ยน
 - **Claude เขียนให้ตามที่ผู้ใช้ขอ**: `config.py` (แก้จากร่างของผู้ใช้), tests ทั้งหมด, `demand.py`, `orders.py`, `bronze.py`, CLI และตัวเลขใน `simulation.yaml`
 - ตั้ง VS Code ให้รัน pytest ผ่าน Testing tab (Python Environments extension ไม่สน `python.defaultInterpreterPath`)
+- ADR-006 นิยามรายได้/VAT/GP: ปัดเศษรายบิล, สูตรทั้งหมดอยู่ที่ `fct_orders` ที่เดียว, `revenue_thb` นับเฉพาะ `completed`
+- merge เข้า `main` (PR #2)
+
+### 2026-11-07/08 — M2 dbt (staging) + reference data
+- dbt project + profile DuckDB, source `bronze` อ่าน Parquet ผ่าน `external_location` (hive partitioning)
+- `stg_orders`, `stg_order_items` ระบุคอลัมน์ชัด (ไม่ `select *`)
+- generic tests ตาม ADR-003 ใน `_stg_models.yml` + singular tests: PK `(order_id, line_no)` ไม่ซ้ำ,
+  ยอดบิลเท่ากับผลรวม items, `walk_in` ไม่มี `platform_order_ref`
+- ADR-007: generator export `config/business.yaml` เป็น `data/reference/<entity>.parquet` (6 ตาราง) ตอน `make generate`
+  → `generator/reference.py` + `tests/test_reference.py`
+- เพิ่ม source `reference` ใน `_source.yml` แล้ว **ยังไม่ commit** (ไฟล์ไม่มี newline ท้ายไฟล์ pre-commit จะแก้ให้)
 
 ## สิ่งที่เข้าใจแล้ว
 - แยกโฟลเดอร์ตาม data flow / deployable unit (ก่อน Kafka = generator, หลัง Kafka = streaming)
@@ -52,9 +63,11 @@
 - `select` vs `extend-select` / `exclude` vs `extend-exclude`
 
 ## ค้างไว้ทำทีหลัง
-- **M1**: ตัดสินใจ `package-mode = false` + `pythonpath = ["."]` หรือ `packages = [{ include = "generator" }]` เพื่อให้ `tests/` import `generator` ได้
-- **M1**: `make test` จะ exit 5 จนกว่ามี test แรก (ตั้งใจไว้ ทางเลือก b)
-- **ก่อน M2**: review ข้อที่ผู้ใช้เลือกไม่แก้ตอนนี้: ตรวจ `ref_prefix` กับ channel ที่ config, golden test, docstring ของ `orders.py` บรรทัด 5 (บอกผิดว่าแก้โค้ดแล้ววันอื่นไม่กระทบ), helper `pick()`, `status` เป็น `Literal`, error เมื่อไม่ส่ง context
+- **ค้างจาก M1**: review ข้อที่ผู้ใช้เลือกไม่แก้ตอนนี้: ตรวจ `ref_prefix` กับ channel ที่ config, golden test, docstring ของ `orders.py` บรรทัด 5 (บอกผิดว่าแก้โค้ดแล้ววันอื่นไม่กระทบ), helper `pick()`, `status` เป็น `Literal`, error เมื่อไม่ส่ง context
+- **M2**: ตัดสินใจว่า `cost` ใน config รวม VAT หรือไม่ แล้วตั้งชื่อคอลัมน์ให้บอกชัด (คำถามเปิดใน ADR-007) ก่อนทำ P&L
+- **M2**: นิยาม royalty และ COGS ยังไม่มีใน ADR-006 → ADR ใหม่ตอนทำ mart นั้น
+- **M2**: test "บิลทุกใบมาจากช่องทางที่สาขาเปิด" ผ่าน `branch_channels` และเปลี่ยน `accepted_values` ของ `channel_id` เป็น `relationships` (ADR-007)
+- **M2**: README ยังไม่มี `make generate` ในตารางคำสั่ง
 - **M4**: Spark checkpoint ให้อยู่ใต้ `data/` (ถูก ignore อยู่แล้ว)
 - **M8**: ใช้ `gcloud auth application-default login` แทนไฟล์ service-account key
 - **M9**: `make lint` ควรมี `ruff format --check` ด้วย (ตอนนี้ format ตรวจแค่ใน pre-commit); CI รัน pre-commit ซ้ำเพราะ `--no-verify` ข้ามได้

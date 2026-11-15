@@ -86,5 +86,6 @@ Data platform ด้านการเงินสำหรับร้านข
 - `make lint` — `ruff check .` (config อยู่ใน `pyproject.toml` `[tool.ruff.lint]`)
 - `make test` — `pytest` เฉพาะ `tests/` (`testpaths`)
 - `make generate` — export reference data ลง `data/reference/` + สร้างบิล 12 เดือนลง `data/bronze/` (เขียนทับได้, idempotent; `--out` คือราก `data/`) · ช่วงอื่นใช้ `poetry run python -m generator --start YYYY-MM-DD --end YYYY-MM-DD`
+- `make dbt-build` — `dbt build` ทั้งโปรเจค (`--project-dir dbt --profiles-dir dbt`) **ต้องรันจาก root** เพราะ path ใน `profiles.yml`/`external_location` เป็น relative จาก cwd · เลือกบางส่วนใช้ `poetry run dbt build --project-dir dbt --profiles-dir dbt --select <model>`
 - Spark tests อยู่ใน `streaming/tests/` รันใน container (M4) ไม่ใช่ root venv
 - pre-commit: ruff เป็น `repo: local` ใช้ตัวใน `.venv` เวอร์ชันเดียวกับ `poetry.lock`

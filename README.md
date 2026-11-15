@@ -24,6 +24,8 @@ make install
 | `make install` | ติดตั้ง/sync env ตาม `poetry.lock` + ติดตั้ง pre-commit hook |
 | `make lint` | ตรวจโค้ดด้วย ruff |
 | `make test` | รัน pytest (เฉพาะ `tests/`; test ของ Spark รันใน container) |
+| `make generate` | สร้างข้อมูลจำลอง 12 เดือนลง `data/bronze/` + export reference data ลง `data/reference/` |
+| `make dbt-build` | `dbt build` ทั้งโปรเจคบน DuckDB (`data/kinda.duckdb`) ต้องรัน `make generate` ก่อน |
 
 ## โครงสร้าง
 
